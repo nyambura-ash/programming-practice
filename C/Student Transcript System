@@ -1,1 +1,127 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h> // Added for exit()
 
+#define MAX_UNITS 10
+
+// Helper function to remove the \n captured by fgets
+void removeNewline(char *str) {
+    str[strcspn(str, "\n")] = 0;
+}
+
+char getGrade(int marks) {
+    if (marks >= 70) return 'A';
+    else if (marks >= 60) return 'B';
+    else if (marks >= 50) return 'C';
+    else if (marks >= 40) return 'D';
+    else return 'E';
+}
+
+int main() {
+    char university[100];
+    char school[100];
+    char studentName[100];
+    char course[100];
+
+    char unitCode[MAX_UNITS][20];
+    char unitName[MAX_UNITS][50];
+    int marks[MAX_UNITS];
+    char grades[MAX_UNITS];
+
+    int numUnits, i;
+    int total = 0;
+    float average;
+    char overallGrade;
+
+    // --- INPUT SECTION ---
+
+    printf("Enter University Name: ");
+    fgets(university, 100, stdin);
+    removeNewline(university); // Fix input formatting
+
+    printf("Enter School Name: ");
+    fgets(school, 100, stdin);
+    removeNewline(school);
+
+    printf("Enter Student Name: ");
+    fgets(studentName, 100, stdin);
+    removeNewline(studentName);
+
+    printf("Enter Course Name: ");
+    fgets(course, 100, stdin);
+    removeNewline(course);
+
+    printf("Enter Number of Units (max %d): ", MAX_UNITS);
+    scanf("%d", &numUnits);
+    getchar(); // Consume the newline left by scanf
+
+    // BUG FIX: Prevent Buffer Overflow
+    if (numUnits > MAX_UNITS) {
+        printf("Error: Max units allowed is %d. Setting units to %d.\n", MAX_UNITS, MAX_UNITS);
+        numUnits = MAX_UNITS;
+    }
+
+    for (i = 0; i < numUnits; i++) {
+        printf("\n--- Unit %d ---\n", i + 1);
+
+        printf("Enter Unit Code: ");
+        fgets(unitCode[i], 20, stdin);
+        removeNewline(unitCode[i]);
+
+        printf("Enter Unit Name: ");
+        fgets(unitName[i], 50, stdin);
+        removeNewline(unitName[i]);
+
+        printf("Enter Marks: ");
+        scanf("%d", &marks[i]);
+        getchar(); // Consume newline
+
+        grades[i] = getGrade(marks[i]);
+        total += marks[i];
+    }
+
+    // Check to avoid division by zero if numUnits is 0
+    if (numUnits > 0) {
+        average = (float)total / numUnits;
+        overallGrade = getGrade((int)average);
+    } else {
+        average = 0.0;
+        overallGrade = 'E';
+    }
+
+    // --- FILE GENERATION (Changed to .txt for stability) ---
+    
+    FILE *fp = fopen("transcript.txt", "w");
+    if (fp == NULL) {
+        printf("Error creating file!\n");
+        return 1;
+    }
+
+    // Writing a clean, formatted text table
+    fprintf(fp, "======================================================\n");
+    fprintf(fp, "               %s\n", university);
+    fprintf(fp, "               %s\n", school);
+    fprintf(fp, "            SEMESTER ONE TRANSCRIPT\n");
+    fprintf(fp, "======================================================\n");
+    fprintf(fp, "Student Name : %s\n", studentName);
+    fprintf(fp, "Course       : %s\n", course);
+    fprintf(fp, "------------------------------------------------------\n");
+    fprintf(fp, "%-15s %-25s %-10s %-5s\n", "UNIT CODE", "UNIT NAME", "MARKS", "GRADE");
+    fprintf(fp, "------------------------------------------------------\n");
+
+    for (i = 0; i < numUnits; i++) {
+        fprintf(fp, "%-15s %-25s %-10d %-5c\n", 
+                unitCode[i], unitName[i], marks[i], grades[i]);
+    }
+
+    fprintf(fp, "------------------------------------------------------\n");
+    fprintf(fp, "AVERAGE:       %.2f\n", average);
+    fprintf(fp, "OVERALL GRADE: %c\n", overallGrade);
+    fprintf(fp, "======================================================\n");
+
+    fclose(fp);
+
+    printf("\nTranscript successfully generated as 'transcript.txt'\n");
+
+    return 0;
+}
